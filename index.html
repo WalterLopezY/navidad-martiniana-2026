@@ -99,7 +99,11 @@ tbody tr.F{background:var(--rosa)} tbody tr.M{background:var(--celeste)}
 tr.F .ico{border-color:var(--rosa-borde)} tr.M .ico{border-color:var(--celeste-borde)}
 .nom{display:flex;align-items:center;gap:10px}
 .leyenda{display:flex;gap:12px;align-items:center;font-size:13px;font-weight:700;color:var(--gris)}
-.leyenda span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:99px}
+.leyenda button{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;border-radius:99px;border:2px solid transparent;font:inherit;font-weight:800;font-size:14px;color:var(--gris);cursor:pointer;transition:.2s}
+.leyenda button:hover{transform:translateY(-1px)}
+.leyenda button[aria-pressed=true]{color:var(--tinta);box-shadow:0 6px 14px -8px rgba(0,0,0,.4)}
+.leyenda .lF[aria-pressed=true]{border-color:var(--rosa-borde)} .leyenda .lM[aria-pressed=true]{border-color:var(--celeste-borde)}
+.leyenda button[aria-pressed=true]::after{content:"✓";margin-left:2px}
 .leyenda .lF{background:var(--rosa)} .leyenda .lM{background:var(--celeste)}
 .leyenda .ico{width:24px;height:24px}
 tbody tr.entra{animation:fila .45s cubic-bezier(.2,.8,.2,1) both}
@@ -229,7 +233,7 @@ footer{text-align:center;color:var(--gris);font-size:13px;padding:10px 16px 40px
       <button class="chip" data-f="libres" aria-pressed="false" type="button">Sin padrino</button>
       <button class="chip" data-f="con" aria-pressed="false" type="button">Con padrino</button>
     </div>
-    <div class="leyenda" aria-hidden="true"><span class="lF"><i class="ico" data-g="F"></i>Niña</span><span class="lM"><i class="ico" data-g="M"></i>Niño</span></div>
+    <div class="leyenda" role="group" aria-label="Filtrar por niña o niño"><button type="button" class="lF" data-s="F" aria-pressed="false"><i class="ico" data-g="F"></i>Niñas</button><button type="button" class="lM" data-s="M" aria-pressed="false"><i class="ico" data-g="M"></i>Niños</button></div>
   </section>
 
   <section class="tarjeta tabla-wrap">
@@ -297,7 +301,7 @@ document.querySelectorAll('.leyenda .ico').forEach(i=>{ i.outerHTML = ICONOS[i.d
 const $ = s => document.querySelector(s);
 const tb = $('#tb');
 let padrinos = {};          // { item: "Nombre del padrino" }
-let filtro = 'todos', texto = '';
+let filtro = 'todos', texto = '', sexo = '';
 let admin = false, adminPass = '', cambios = {};
 let pendiente = null;       // { item, nombre } esperando confirmación
 const DEMO = !API_URL;
@@ -374,6 +378,7 @@ function visible(n){
   const tiene = !!padrinos[n.id];
   if (filtro==='libres' && tiene) return false;
   if (filtro==='con' && !tiene) return false;
+  if (sexo && n.g !== sexo) return false;
   if (!texto) return true;
   return normal(n.nombre+' '+n.dir+' '+(padrinos[n.id]||'')+' '+n.item).includes(texto);
 }
@@ -482,6 +487,11 @@ function toast(msg, tipo){
 
 /* ======================= BÚSQUEDA Y FILTROS ======================= */
 let tq; $('#q').addEventListener('input', e=>{ clearTimeout(tq); tq = setTimeout(()=>{ texto = normal(e.target.value.trim()); pintar(); }, 160); });
+// Niñas / Niños: pulsa uno para filtrar; pulsa otra vez para quitar el filtro
+document.querySelectorAll('.leyenda button').forEach(b => b.addEventListener('click', ()=>{
+  sexo = (sexo === b.dataset.s) ? '' : b.dataset.s;
+  document.querySelectorAll('.leyenda button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.s===sexo)); pintar();
+}));
 document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', ()=>{
   document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed', x===ch)); filtro = ch.dataset.f; pintar();
 }));
